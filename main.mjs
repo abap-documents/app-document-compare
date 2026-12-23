@@ -9,7 +9,7 @@ for(const label of ['Original','Revision']){
  $('section').append(card);
  const [input,area,preview]=card.children;
  input.firstElementChild.onchange=async e=>{
-  preview.replaceChildren();area.value='';status('Reading…');
+  $('#difference').width=0;preview.replaceChildren();area.value='';status('Reading…');
   try{
    const f=e.target.files[0];if(!f||f.size>12000000)throw Error('Choose a file up to 12 MB');
    const data=new Uint8Array(await f.arrayBuffer());
@@ -58,3 +58,34 @@ function run(action){
  }catch(e){status(e.message)}
 }
 for(const id of ['go','save','print'])$('#'+id).onclick=()=>run(id);
+const profiles={
+ Invoice:'Invoice number|Invoice ID\nOrder number\nVAT ID\nIBAN\n*Tax\n*Amount due|Total',
+ Purchase:'Order number\n@Order date\n*Quantity\n*Total',
+ Delivery:'Delivery number\nOrder number\n@Delivery date\n*Quantity',
+ Finance:'IBAN\n*Tax\n*Amount due|Total',
+ Branding:'Company\nAddress\nWebsite',
+ Print:'Page\nReference\nDate'
+};
+for(const name of Object.keys(profiles))$('#profile').add(new Option(name,name));
+$('#profile').onchange=()=>{$('#fields').value=profiles[$('#profile').value]};
+$('#overlay').onclick=()=>{
+ const images=Array.from(document.querySelectorAll('article'),a=>a.querySelectorAll('canvas'));
+ const n=Number($('#page').value)-1;
+ const a=images[0][n],b=images[1][n],c=$('#difference');
+ if(!a||!b){status('Select a page present in both PDFs');return}
+ c.width=Math.max(a.width,b.width);c.height=Math.max(a.height,b.height);
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(a,0,0);
+ if($('#blend').value==='Blend'){
+  ctx.globalAlpha=.5;ctx.drawImage(b,0,0);status('Pages overlaid at equal opacity');return;
+ }
+ const original=ctx.getImageData(0,0,c.width,c.height);
+ ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(b,0,0);
+ const next=ctx.getImageData(0,0,c.width,c.height);
+ let changed=0;
+ for(let i=0;i<original.data.length;i+=4){
+  const delta=Math.max(...[0,1,2,3].map(j=>Math.abs(original.data[i+j]-next.data[i+j])));
+  if(delta>32){original.data.set([192,32,55,255],i);changed++}
+ }
+ ctx.putImageData(original,0,0);status(changed+' changed pixels in red. Review scale and alignment manually.');
+};
