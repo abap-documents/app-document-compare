@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Document Compare</title>
+<style>body{margin:4vw auto;padding:0 4vw;max-width:76rem;color:#203238;font:17px/1.5 system-ui}h1{letter-spacing:-.04em}a{color:#145c58}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}article,details{background:#f1f6f5;padding:1rem;border-radius:.6rem}textarea{width:100%;box-sizing:border-box;font:inherit;min-height:12rem}button,input,summary{font:inherit;margin:.5rem 0}button{background:#125951;color:white;border:0;border-radius:2rem;padding:.5rem 1rem;cursor:pointer}canvas{width:100%}td,th{padding:.5rem;text-align:left;border-bottom:1px solid #ccc;overflow-wrap:anywhere}table{width:100%}tr[data-changed]{background:#ffe5da}@media print{button,input,details,section,a{display:none}}</style>
+<a href="/">ABAP Documents</a><h1>Document Compare</h1>
+<p>Choose two files or paste text. Files stay in this browser. Review extracted text before comparing. Scanned pages require manual transcription.</p>
+<section></section>
+<details><summary>Field profile</summary><p>One label per line. Use a vertical bar for alternatives. Put * before an amount. Match the rest of each line.</p>
+<textarea id="fields" aria-label="Labels">Invoice number|Invoice ID
+Order number
+Address
+VAT ID
+IBAN
+*Tax
+*Amount due|Total</textarea>
+<label>Absolute tolerance <input id="tol" type="number" min="0" step=".01" value="0"></label></details>
+<button id="go">Compare</button> <button id="save">Export JSON</button> <button id="print">Print report</button>
+<p role="status"></p><table><thead><tr><th>Field</th><th>Original</th><th>Revision</th><th>Result</th></tr></thead><tbody></tbody></table>
+<script type="module" src="./app.js"></script></html>
