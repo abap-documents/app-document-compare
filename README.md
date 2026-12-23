@@ -6,3 +6,5 @@ Review local files and export differences. The ABAP helper compares two amounts 
 
 Install the tagged source with abapGit in its own package. Use the paired -702 tag on older systems. Run `npm ci` and `npm test` on Node 22. Checks use synthetic data and transpiled ABAP. Target system activation remains unverified.
 Run npm ci and bash browser.sh, then serve web/ over HTTP. PDF pages appear side by side. Word, HTML and plain text use text review. The label profile needs one field per line. No OCR or legal validation.
+
+Use * for amounts with consistent grouping and @ for ISO, dotted day-first or slash month-first dates. Use a currency code for grouping with a single three-digit suffix. Without a unit that suffix is interpreted as decimals. Currency symbols $ and ¥ mean USD and JPY. Review ambiguous input manually. PDF overlay compares rasterized pages at preview resolution. Profile labels must appear on the same line as the value. Raw line changes remain visible independently of field normalization.
