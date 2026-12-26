@@ -7,3 +7,4 @@ output
 web/*.js
 web/*.mjs
 web/*license.txt
+web/pdf/
