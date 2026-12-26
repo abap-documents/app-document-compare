@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+- Amounts with the minus sign U+2212, as typeset documents and some spreadsheets write it, are read as negative. They were reported as invalid.
+- Text moved with tracked changes in a Word file is read once, at its new place. It appeared at both places, so a field in it was ambiguous.
+- A Word file with broken XML is reported as "Unreadable Word document". Its field was left empty or incomplete under "Review the extracted text."
+- `summary` and `legend` of an HTML file stand on their own line.
+- Choosing the Invoice profile again restores the fields the page starts with; Address was missing.
+- Overlay of a page only one PDF has removes the overlay of the page before.
+
 ## 0.2.1
 
 - A PDF ends with "Review the extracted text." It ended with "pdf.destroy is not a function", and a PDF of more than 30 pages showed the same instead of "Maximum 30 pages": pdfjs-dist 6 closes a document through its loading task.

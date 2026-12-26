@@ -21,5 +21,10 @@ assert.equal(field('EUR 1.234,56-','-1,234.56 EUR'),'Match');
 assert.equal(field('€ -5.00','-5,00 EUR'),'Match');
 assert.equal(field('(5.00) EUR','-5,00 EUR'),'Match');
 assert.equal(field('1.234,56-','1.234,56'),'Changed');
+// A typeset document writes the minus sign U+2212.
+assert.equal(field('\u22121.234,56 EUR','-1,234.56 EUR'),'Match');
+assert.equal(field('1.234,56\u2212 EUR','1.234,56 EUR'),'Changed');
+assert.equal(field('\u22125,00-','5,00'),'Invalid');
+for(const bad of ['','-0.01','abc'])assert.throws(()=>check('Total 16.05 EUR',bad),{message:'Use a positive tolerance or zero'});
 assert.equal(field('-5,00-','5,00'),'Invalid');
 assert.equal(field('(5,00-)','5,00'),'Invalid');

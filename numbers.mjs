@@ -1,6 +1,7 @@
 const currency={'€':'EUR','$':'USD','£':'GBP','¥':'JPY'};
 export function amount(input){
- let s=String(input??'').trim().replace(/\s+/g,' ');
+ // a typeset document may use the minus sign U+2212 in place of the hyphen
+ let s=String(input??'').trim().replace(/\s+/g,' ').replaceAll('\u2212','-');
  let sign=1n;
  const negative=()=>{const first=sign>0n;sign=-1n;return first};
  if(/^\(.*\)$/.test(s)){s=s.slice(1,-1).trim();negative()}

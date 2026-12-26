@@ -1,5 +1,5 @@
 // The text of a chosen file, one line per line a reader sees: a label and its value in one table row share a line.
-const block=new Set(['ADDRESS','ARTICLE','ASIDE','BLOCKQUOTE','CAPTION','DD','DIV','DL','DT','FIELDSET','FIGCAPTION','FIGURE','FOOTER','FORM','H1','H2','H3','H4','H5','H6','HEADER','HR','LI','MAIN','NAV','OL','P','PRE','SECTION','TABLE','TR','UL']);
+const block=new Set(['ADDRESS','ARTICLE','ASIDE','BLOCKQUOTE','CAPTION','DD','DETAILS','DIV','DL','DT','FIELDSET','FIGCAPTION','FIGURE','FOOTER','FORM','H1','H2','H3','H4','H5','H6','HEADER','HR','LEGEND','LI','MAIN','NAV','OL','P','PRE','SECTION','SUMMARY','TABLE','TR','UL']);
 export function html(source){
  // a template holds the elements without running or loading anything
  const template=document.createElement('template');template.innerHTML=source;
@@ -28,10 +28,13 @@ export function word(xml){
     const cells=Array.from(node.children).filter(n=>n.localName!=='trPr'&&n.localName!=='tblPrEx').map(read);
     return cells.every(s=>!s.trimEnd().includes('\n'))?cells.map(s=>s.trimEnd()).join('\t')+'\n':cells.join('');
    }
-   // the second copy of a drawing for older versions of Word
-   case 'Fallback':return '';
+   // the second copy of a drawing for older versions of Word, and the place a tracked move left
+   case 'Fallback':case 'moveFrom':return '';
    default:return inner();
   }
  };
- return read(new DOMParser().parseFromString(xml,'application/xml').documentElement);
+ const doc=new DOMParser().parseFromString(xml,'application/xml');
+ // the parser reports broken XML inside the document it returns
+ if(doc.querySelector('parsererror'))throw Error('Unreadable Word document');
+ return read(doc.documentElement);
 }
