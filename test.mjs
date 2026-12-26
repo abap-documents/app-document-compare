@@ -28,3 +28,18 @@ assert.equal(field('\u22125,00-','5,00'),'Invalid');
 for(const bad of ['','-0.01','abc'])assert.throws(()=>check('Total 16.05 EUR',bad),{message:'Use a positive tolerance or zero'});
 assert.equal(field('-5,00-','5,00'),'Invalid');
 assert.equal(field('(5,00-)','5,00'),'Invalid');
+// Dinars with three decimals: 1.234 is not one thousand two hundred and thirty-four.
+for(const unit of ['BHD','IQD','JOD','KWD','LYD','OMR','TND']){
+ assert.equal(field('1.234 '+unit,'1234 '+unit),'Changed',unit);
+ assert.equal(field('1.234 '+unit,'1,234 '+unit),'Match',unit);
+}
+// Currencies without decimals: what stands behind the separator is a group, or zeros.
+assert.equal(field('1.234 CLP','1234 CLP'),'Match');
+assert.equal(field('1.234,00 JPY','1234 JPY'),'Match');
+assert.equal(field('12.50 ISK','12.50 ISK'),'Invalid');
+// A unit of three capitals is no currency: its number keeps up to six decimals.
+assert.equal(field('1.234 KGM','1234 KGM'),'Changed');
+assert.equal(field('1.234 KGM','1,234 KGM'),'Match');
+assert.equal(field('0.12345 PCE','0.12345 PCE'),'Match');
+assert.equal(field('1.234 EUR','1234 EUR'),'Match');
+assert.equal(field('5 KGM','5 PCE'),'Changed');

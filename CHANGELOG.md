@@ -7,6 +7,7 @@
 - A Word file with broken XML is reported as "Unreadable Word document". Its field was left empty or incomplete under "Review the extracted text."
 - `summary` and `legend` of an HTML file stand on their own line.
 - Choosing the Invoice profile again restores the fields the page starts with; Address was missing.
+- Only an ISO 4217 code counts as a currency, with the decimals it has. 1.234 JOD, IQD or LYD is a little over one dinar; it was read as 1234. 1.234 of a unit such as KGM keeps its decimals; it was read as 1234 as well. 1,234.00 JPY is 1234 yen; it was invalid. An amount with cents in a currency without decimals, such as 12.50 ISK, is invalid now.
 - Overlay of a page only one PDF has removes the overlay of the page before.
 
 ## 0.2.1
