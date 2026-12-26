@@ -2,12 +2,18 @@ const currency={'€':'EUR','$':'USD','£':'GBP','¥':'JPY'};
 export function amount(input){
  let s=String(input??'').trim().replace(/\s+/g,' ');
  let sign=1n;
- if(/^\(.*\)$/.test(s)){s=s.slice(1,-1);sign=-1n}
- if(s.startsWith('-')){if(sign<0)return null;sign=-1n;s=s.slice(1).trim()}
+ const negative=()=>{const first=sign>0n;sign=-1n;return first};
+ if(/^\(.*\)$/.test(s)){s=s.slice(1,-1).trim();negative()}
+ if(s.startsWith('-')){if(!negative())return null;s=s.slice(1).trim()}
  const token=/^([A-Z]{3}|[€$£¥])\s*|\s*([A-Za-z%]{1,8}|[€$£¥])$/;
  const match=token.exec(s);
  const code=match?.[1]||match?.[2]||'',unit=currency[code]||code;
  s=s.replace(token,'').trim();
+ // around the number alone: (5.00) EUR, € -5.00 and the trailing minus of SAP output, 5.00- EUR
+ for(const form of [/^\((.*)\)$/,/^-(.*)$/,/^(.*)-$/]){
+  const inner=form.exec(s);
+  if(inner){if(!negative())return null;s=inner[1].trim()}
+ }
  if(!/^\d[\d., '’]{0,40}$/.test(s))return null;
  const n=unit==='JPY'||unit==='KRW'?0:['BHD','KWD','TND','OMR'].includes(unit)?3:unit==='%'||!unit||!/^[A-Z]{3}$/.test(unit)?6:2;
  const decimal=s.lastIndexOf('.')>s.lastIndexOf(',')?'.':',';
