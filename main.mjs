@@ -54,7 +54,8 @@ function run(action){
    const tr=table.insertRow();if(row[3]!=='Match')tr.dataset.changed='';
    for(const v of row)tr.insertCell().textContent=v;
   }
-  status(rows.filter(r=>r[3]!=='Match').length+' items to review. Line changes include differences within tolerance.'+(rows.length>2000?' Showing first 2,000 rows. Export for full results.':''));
+  const review=rows.filter(r=>r[3]!=='Match').length;
+  status(review+(review===1?' item':' items')+' to review. Line changes include differences within tolerance.'+(rows.length>2000?' Showing first 2,000 rows. Export for full results.':''));
   if(action==='print')window.print();
   if(action==='save'){
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({profile,tolerance,rows},null,2)]));a.download='comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -63,7 +64,7 @@ function run(action){
 }
 for(const id of ['go','save','print'])$('#'+id).onclick=()=>run(id);
 const profiles={
- Invoice:'Invoice number|Invoice ID\nOrder number\nVAT ID\nIBAN\n*Tax\n*Amount due|Total',
+ Invoice:'Invoice number|Invoice ID\nOrder number\nAddress\nVAT ID\nIBAN\n*Tax\n*Amount due|Total',
  Purchase:'Order number\n@Order date\n*Quantity\n*Total',
  Delivery:'Delivery number\nOrder number\n@Delivery date\n*Quantity',
  Finance:'IBAN\n*Tax\n*Amount due|Total',
@@ -76,7 +77,7 @@ $('#overlay').onclick=()=>{
  const images=Array.from(document.querySelectorAll('article'),a=>a.querySelectorAll('canvas'));
  const n=Number($('#page').value)-1;
  const a=images[0][n],b=images[1][n],c=$('#difference');
- if(!a||!b){status('Select a page present in both PDFs');return}
+ if(!a||!b){c.width=0;status('Select a page present in both PDFs');return}
  c.width=Math.max(a.width,b.width);c.height=Math.max(a.height,b.height);
  const ctx=c.getContext('2d',{willReadFrequently:true});
  ctx.drawImage(a,0,0);
@@ -91,5 +92,5 @@ $('#overlay').onclick=()=>{
   const delta=Math.max(...[0,1,2,3].map(j=>Math.abs(original.data[i+j]-next.data[i+j])));
   if(delta>32){original.data.set([192,32,55,255],i);changed++}
  }
- ctx.putImageData(original,0,0);status(changed+' changed pixels in red. Review scale and alignment manually.');
+ ctx.putImageData(original,0,0);status(changed+(changed===1?' changed pixel':' changed pixels')+' in red. Review scale and alignment manually.');
 };

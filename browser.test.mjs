@@ -57,6 +57,38 @@ test('tabs, line breaks and table rows of a Word file separate its words',async(
  assert.deepEqual(errors,[]);await page.close();
 });
 
+test('the new place of a tracked move counts, the old one does not',async()=>{
+ await open();
+ await choose(0,'a.docx',word('<w:p><w:moveFrom w:id="1">'+'<w:r>'+t('Total 16.05 EUR')+'</w:r></w:moveFrom></w:p>'+p(t('Example AG'))+'<w:p><w:moveTo w:id="2"><w:r>'+t('Total 16.05 EUR')+'</w:r></w:moveTo></w:p>'));
+ await ready();
+ assert.deepEqual(lines(await text(0)),['Example AG','Total 16.05 EUR']);
+ assert.deepEqual(errors,[]);await page.close();
+});
+
+test('a Word file with broken XML is reported',async()=>{
+ await open();
+ await choose(0,'a.docx',zipSync({'word/document.xml':strToU8('<w:document xmlns:w="urn:x"><w:p>')}));
+ await page.getByText('Unreadable Word document',{exact:true}).waitFor({timeout:15000});
+ assert.equal(await text(0),'');
+ assert.deepEqual(errors,[]);await page.close();
+});
+
+test('summary and legend end their line',async()=>{
+ await open();
+ await choose(0,'a.html','<details><summary>Order number 4711</summary>Total 5</details><fieldset><legend>Seller</legend>Example AG</fieldset>');
+ await ready();
+ assert.deepEqual(lines(await text(0)),['Order number 4711','Total 5','Seller','Example AG']);
+ assert.deepEqual(errors,[]);await page.close();
+});
+
+test('the preselected profile is the one the page starts with',async()=>{
+ await open();
+ const start=await page.inputValue('#fields');
+ await page.selectOption('#profile','Delivery');await page.selectOption('#profile','Invoice');
+ assert.equal(await page.inputValue('#fields'),start);
+ assert.deepEqual(errors,[]);await page.close();
+});
+
 const paper=n=>{
  const out=['%PDF-1.4','1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj',
   '2 0 obj<</Type/Pages/Count '+n+'/Kids['+Array.from({length:n},(_,i)=>(4+2*i)+' 0 R').join(' ')+']>>endobj',
@@ -76,6 +108,20 @@ test('a PDF is read to its end',async()=>{
  assert.deepEqual(lines(await text(0)),['First file page 1']);
  await choose(0,'many.pdf',paper(31));
  await page.getByText('Maximum 30 pages',{exact:true}).waitFor({timeout:15000});
+ assert.deepEqual(errors,[]);await page.close();
+});
+
+test('a page missing in one PDF removes the overlay of the page before',async()=>{
+ await open();
+ await choose(0,'a.pdf',paper(2));await ready();
+ await choose(1,'b.pdf',paper(1));await ready();
+ await page.locator('summary',{hasText:'Visual PDF review'}).click();
+ await page.click('#overlay');
+ await page.getByText('0 changed pixels in red.').waitFor({timeout:15000});
+ assert.notEqual(await page.locator('#difference').evaluate(c=>c.width),0);
+ await page.fill('#page','2');await page.click('#overlay');
+ await page.getByText('Select a page present in both PDFs',{exact:true}).waitFor({timeout:15000});
+ assert.equal(await page.locator('#difference').evaluate(c=>c.width),0);
  assert.deepEqual(errors,[]);await page.close();
 });
 
