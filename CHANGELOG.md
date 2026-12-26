@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.2
+
+- The visual review compares the images of a scan. JPEG 2000 and JBIG2 images, common in scanned PDFs, were not decoded: the pages stayed empty, and two different scans gave "0 changed pixels". The decoders, character maps and standard fonts of PDF.js are part of the page now.
+- A text or HTML file in the Windows code page or in UTF-16 is read with its letters. Every letter outside UTF-8 became the same replacement character, so a line with "Müller" and one with "Möller" counted as equal.
+- The page fits the width of a phone, and its content lies in a main area for screen readers.
+
 ## 0.2.1
 
 - Amounts with the minus sign U+2212, as typeset documents and some spreadsheets write it, are read as negative. They were reported as invalid.

@@ -1,3 +1,9 @@
+export function decode(data){
+ // UTF-8 unless the bytes say otherwise. Replacing what is not UTF-8 would make Müller and Möller the same text.
+ const mark=data[0]===0xff&&data[1]===0xfe?'utf-16le':data[0]===0xfe&&data[1]===0xff?'utf-16be':'';
+ if(mark)return new TextDecoder(mark).decode(data);
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(data)}catch{return new TextDecoder('windows-1252').decode(data)}
+}
 // The text of a chosen file, one line per line a reader sees: a label and its value in one table row share a line.
 const block=new Set(['ADDRESS','ARTICLE','ASIDE','BLOCKQUOTE','CAPTION','DD','DETAILS','DIV','DL','DT','FIELDSET','FIGCAPTION','FIGURE','FOOTER','FORM','H1','H2','H3','H4','H5','H6','HEADER','HR','LEGEND','LI','MAIN','NAV','OL','P','PRE','SECTION','SUMMARY','TABLE','TR','UL']);
 export function html(source){

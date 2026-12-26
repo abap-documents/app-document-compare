@@ -7,12 +7,12 @@ import http from 'node:http';
 import {chromium} from 'playwright';
 import {zipSync,strToU8} from 'fflate';
 
-const types={html:'text/html',js:'text/javascript',mjs:'text/javascript'};
+const types={html:'text/html',js:'text/javascript',mjs:'text/javascript',wasm:'application/wasm'};
 let server,browser,page,errors;
 before(async()=>{
  server=http.createServer((q,r)=>{
   const name=q.url.slice(1)||'index.html',file=new URL('web/'+name,import.meta.url);
-  if(!/^[\w.-]+$/.test(name)||!fs.existsSync(file)){r.statusCode=404;r.end();return}
+  if(!/^(?!.*\.\.)[\w./-]+$/.test(name)||!fs.existsSync(file)){r.statusCode=404;r.end();return}
   r.setHeader('content-type',types[name.split('.').pop()]||'text/plain');r.end(fs.readFileSync(file));
  });
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
@@ -137,4 +137,44 @@ test('a file chosen while another one is read replaces it',async()=>{
  assert.equal(await text(0),'Second file');
  assert.equal(await page.locator('article canvas').count(),0);
  assert.deepEqual(errors,[]);await page.close();
+});
+
+test('a text file in the code page of Windows or in UTF-16 keeps its letters',async()=>{
+ await open();
+ await choose(0,'a.txt',Buffer.from('M\u00fcller GmbH','latin1'));await ready();
+ await choose(1,'b.txt',Buffer.from('M\u00f6ller GmbH','latin1'));await ready();
+ assert.equal(await text(0),'M\u00fcller GmbH');
+ assert.deepEqual(await result('Line 1'),['Line 1','M\u00fcller GmbH','M\u00f6ller GmbH','Changed']);
+ await choose(0,'c.txt',Buffer.from('\ufeffM\u00fcller GmbH','utf16le'));await ready();
+ assert.equal(await text(0),'M\u00fcller GmbH');
+ await choose(0,'d.html',Buffer.from('<p>M\u00fcller GmbH</p>','latin1'));await ready();
+ assert.equal(await text(0),'M\u00fcller GmbH');
+ assert.deepEqual(errors,[]);await page.close();
+});
+
+// Two scans: a page that is one JPEG 2000 image, red in the first and blue in the second.
+const scan=image=>{
+ const draw='q 160 0 0 160 0 0 cm /I Do Q',data=Buffer.from(image,'base64');
+ return Buffer.concat([Buffer.from(['%PDF-1.5','1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj','2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj',
+  '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 160 160]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>endobj',
+  '4 0 obj<</Length '+draw.length+'>>stream',draw,'endstream endobj',
+  '5 0 obj<</Type/XObject/Subtype/Image/Width 16/Height 16/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/JPXDecode/Length '+data.length+'>>stream\n'].join('\n')),
+  data,Buffer.from('\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF')]);
+};
+test('the images of a scan take part in the overlay',async()=>{
+ await open();
+ await choose(0,'a.pdf',scan('/0//UQAvAAAAAAAQAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAADBwEBBwEBBwEB/1IADAAAAAEABAQEAAH/XAAQQEBISFBISFBISFBISFD/ZAAlAAFDcmVhdGVkIGJ5IE9wZW5KUEVHIHZlcnNpb24gMi41LjT/kAAKAAAAAAAmAAH/k8+0BADfgAgH34AIB4CAgICAgICAgICAgP/Z'));await ready();
+ await choose(1,'b.pdf',scan('/0//UQAvAAAAAAAQAAAAEAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAADBwEBBwEBBwEB/1IADAAAAAEABAQEAAH/XAAQQEBISFBISFBISFBISFD/ZAAlAAFDcmVhdGVkIGJ5IE9wZW5KUEVHIHZlcnNpb24gMi41LjT/kAAKAAAAAAAmAAH/k9+ACAffgAgHz7QEAICAgICAgICAgICAgP/Z'));await ready();
+ await page.locator('summary',{hasText:'Visual PDF review'}).click();
+ await page.click('#overlay');
+ await page.getByText('changed pixels in red.').waitFor({timeout:15000});
+ assert.equal(await page.locator('p[role=status]').innerText(),850*850+' changed pixels in red. Review scale and alignment manually.');
+ assert.deepEqual(errors,[]);await page.close();
+});
+
+test('the page fits a phone',async()=>{
+ await open();
+ await page.setViewportSize({width:360,height:740});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
+ await page.close();
 });
