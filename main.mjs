@@ -1,4 +1,5 @@
 import {compare} from './compare.mjs';
+import {html,word} from './extract.mjs';
 import {getDocument,GlobalWorkerOptions} from 'pdfjs-dist';
 import {unzipSync,strFromU8} from 'fflate';
 GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';
@@ -8,34 +9,37 @@ for(const label of ['Original','Revision']){
  card.innerHTML='<label>'+label+' <input type=file></label><textarea aria-label="'+label+' text"></textarea><div></div>';
  $('section').append(card);
  const [input,area,preview]=card.children;
+ let latest=0;
  input.firstElementChild.onchange=async e=>{
+  // a file chosen while another one is read replaces it: only the latest writes to the page
+  const turn=++latest,current=()=>turn===latest;
   $('#difference').width=0;preview.replaceChildren();area.value='';status('Reading…');
   try{
    const f=e.target.files[0];if(!f||f.size>12000000)throw Error('Choose a file up to 12 MB');
    const data=new Uint8Array(await f.arrayBuffer());
+   if(!current())return;
    if(/\.pdf$/i.test(f.name)){
-    const pdf=await getDocument({data,isEvalSupported:false}).promise;
-    if(pdf.numPages>30)throw Error('Maximum 30 pages');
-    for(let i=1;i<=pdf.numPages;i++){
-     const page=await pdf.getPage(i),box=page.getViewport({scale:1}),viewport=page.getViewport({scale:850/Math.max(box.width,box.height)});
-     const canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;preview.append(canvas);
-     await page.render({canvas,viewport}).promise;
-     area.value+=(await page.getTextContent()).items.map(t=>t.str+(t.hasEOL?'\n':' ')).join('')+'\n';
-    }
-    await pdf.destroy();
+    const task=getDocument({data,isEvalSupported:false});
+    try{
+     const pdf=await task.promise;
+     if(pdf.numPages>30)throw Error('Maximum 30 pages');
+     for(let i=1;i<=pdf.numPages&&current();i++){
+      const page=await pdf.getPage(i),box=page.getViewport({scale:1}),viewport=page.getViewport({scale:850/Math.max(box.width,box.height)});
+      const canvas=document.createElement('canvas');canvas.width=viewport.width;canvas.height=viewport.height;
+      if(current())preview.append(canvas);
+      await page.render({canvas,viewport}).promise;
+      const text=(await page.getTextContent()).items.map(t=>t.str+(t.hasEOL?'\n':' ')).join('')+'\n';
+      if(current())area.value+=text;
+     }
+    }finally{await task.destroy()}
    }else if(/\.docx$/i.test(f.name)){
     const key='word/document.xml',xml=unzipSync(data,{filter:e=>e.name===key&&e.originalSize<4000000})[key];
     if(!xml)throw Error('Missing or oversized document');
-    const doc=new DOMParser().parseFromString(strFromU8(xml),'application/xml');
-    area.value=Array.from(doc.getElementsByTagNameNS('*','p'),p=>p.textContent).join('\n');
-   }else if(/\.html?$/i.test(f.name)){
-    const template=document.createElement('template');template.innerHTML=strFromU8(data);
-    template.content.querySelectorAll('script,style').forEach(n=>n.remove());
-    template.content.querySelectorAll('p,br,tr,h1,h2,div').forEach(n=>n.after('\n'));
-    area.value=template.content.textContent;
-   }else area.value=strFromU8(data);
-   status('Review the extracted text.');
-  }catch(e){status(e.message)}
+    area.value=word(strFromU8(xml));
+   }else if(/\.html?$/i.test(f.name))area.value=html(strFromU8(data));
+   else area.value=strFromU8(data);
+   if(current())status('Review the extracted text.');
+  }catch(e){if(current())status(e.message)}
  };
 }
 function run(action){

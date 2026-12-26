@@ -15,3 +15,11 @@ assert.equal(field('1,234 JPY','1234 JPY'),'Match');
 assert.equal(field('19,5%','19.50 %'),'Match');
 assert.equal(field('12.01.2027','2027-01-12','@Total'),'Match');
 assert.equal(field('31.02.2027','2027-03-03','@Total'),'Invalid');
+// SAP output puts the minus behind the number; the sign may also stand behind the currency.
+assert.equal(field('1.234,56- EUR','-1,234.56 EUR'),'Match');
+assert.equal(field('EUR 1.234,56-','-1,234.56 EUR'),'Match');
+assert.equal(field('€ -5.00','-5,00 EUR'),'Match');
+assert.equal(field('(5.00) EUR','-5,00 EUR'),'Match');
+assert.equal(field('1.234,56-','1.234,56'),'Changed');
+assert.equal(field('-5,00-','5,00'),'Invalid');
+assert.equal(field('(5,00-)','5,00'),'Invalid');
