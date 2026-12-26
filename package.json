@@ -1,6 +1,6 @@
 {
   "name": "app-document-compare",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Local document comparison with editable field profiles, visual review and printable reports",
   "license": "MIT",
   "repository": {
