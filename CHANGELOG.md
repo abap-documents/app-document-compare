@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.2.1
 
 - Amounts with the minus sign U+2212, as typeset documents and some spreadsheets write it, are read as negative. They were reported as invalid.
 - Text moved with tracked changes in a Word file is read once, at its new place. It appeared at both places, so a field in it was ambiguous.
@@ -9,8 +9,6 @@
 - Choosing the Invoice profile again restores the fields the page starts with; Address was missing.
 - Only an ISO 4217 code counts as a currency, with the decimals it has. 1.234 JOD, IQD or LYD is a little over one dinar; it was read as 1234. 1.234 of a unit such as KGM keeps its decimals; it was read as 1234 as well. 1,234.00 JPY is 1234 yen; it was invalid. An amount with cents in a currency without decimals, such as 12.50 ISK, is invalid now.
 - Overlay of a page only one PDF has removes the overlay of the page before.
-
-## 0.2.1
 
 - A PDF ends with "Review the extracted text." It ended with "pdf.destroy is not a function", and a PDF of more than 30 pages showed the same instead of "Maximum 30 pages": pdfjs-dist 6 closes a document through its loading task.
 - Label and value of a table row stand on one line, as the field profile needs them. An HTML row gave "Total16.05 EUR" and a Word row two lines, so the field was reported as missing. Tabs and line breaks of a Word file separate words, a line break inside an HTML paragraph does not, and text before a block element ends its line.
