@@ -1,5 +1,5 @@
 import {compare} from './compare.mjs';
-import {html,word,decode} from './extract.mjs';
+import {html,word,decode,kind,other} from './extract.mjs';
 import {getDocument,GlobalWorkerOptions} from 'pdfjs-dist';
 import {unzipSync,strFromU8} from 'fflate';
 GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';
@@ -21,7 +21,8 @@ for(const label of ['Original','Revision']){
    const f=e.target.files[0];if(!f||f.size>12000000)throw Error('Choose a file up to 12 MB');
    const data=new Uint8Array(await f.arrayBuffer());
    if(!current())return;
-   if(/\.pdf$/i.test(f.name)){
+   const type=kind(data,f.name);
+   if(type==='pdf'){
     const task=getDocument({data,isEvalSupported:false,...resources});
     try{
      const pdf=await task.promise;
@@ -35,11 +36,14 @@ for(const label of ['Original','Revision']){
       if(current())area.value+=text;
      }
     }finally{await task.destroy()}
-   }else if(/\.docx$/i.test(f.name)){
-    const key='word/document.xml',xml=unzipSync(data,{filter:e=>e.name===key&&e.originalSize<4000000})[key];
+   }else if(type==='docx'){
+    const key='word/document.xml',xml=unzipSync(data,{filter:e=>{
+     if(/^(xl|ppt)\/|^mimetype$/.test(e.name))throw Error(other);
+     return e.name===key&&e.originalSize<4000000;
+    }})[key];
     if(!xml)throw Error('Missing or oversized document');
     area.value=word(strFromU8(xml));
-   }else if(/\.html?$/i.test(f.name))area.value=html(decode(data));
+   }else if(type==='html')area.value=html(decode(data));
    else area.value=decode(data);
    if(current())status('Review the extracted text.');
   }catch(e){if(current())status(e.message)}

@@ -43,3 +43,13 @@ assert.equal(field('1.234 KGM','1,234 KGM'),'Match');
 assert.equal(field('0.12345 PCE','0.12345 PCE'),'Match');
 assert.equal(field('1.234 EUR','1234 EUR'),'Match');
 assert.equal(field('5 KGM','5 PCE'),'Changed');
+// One line added or removed leaves the lines around it alone.
+const text=(...rows)=>rows.join('\n'),moved=(a,b)=>compare(a,b,'','0');
+assert.deepEqual(moved(text('Dear customer','Total 5'),text('Example AG','Dear customer','Total 5')),[['Line 1','','Example AG','Added']]);
+assert.deepEqual(moved(text('Pump','Seal','Total 5','Regards'),text('Pump','Total 6','Regards')),[['Line 2','Seal','Total 6','Changed'],['Line 3','Total 5','','Removed']]);
+assert.deepEqual(moved(text('Pump','Seal','Total 5'),text('Pump','Seal','Total 5')),[]);
+// Long texts keep the page usable; beyond the limit they are compared by position.
+for(const n of [3000,9000]){
+ const a=Array.from({length:n},(_,i)=>'Row '+i),b=a.map((v,i)=>i%9?v:v+' new');
+ assert.equal(moved(text(...a),text(...b)).length,Math.ceil(n/9));
+}
