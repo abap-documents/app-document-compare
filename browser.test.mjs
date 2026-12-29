@@ -172,6 +172,51 @@ test('the images of a scan take part in the overlay',async()=>{
  assert.deepEqual(errors,[]);await page.close();
 });
 
+// A fax page: one JBIG2 image in MMR coding, black in the first PDF and half black in the second.
+const fax=bits=>{
+ const n=v=>[v>>>24,v>>>16&255,v>>>8&255,v&255],segment=(id,type,data)=>[...n(id),type,0,1,...n(data.length),...data];
+ const mmr=(bits+'000000000001'.repeat(2)).match(/.{1,8}/g).map(b=>parseInt(b.padEnd(8,'0'),2));
+ const data=Buffer.from([...segment(0,48,[...n(16),...n(16),...n(0),...n(0),0,0,0]),...segment(1,38,[...n(16),...n(16),...n(0),...n(0),0,1,...mmr])]);
+ return Buffer.concat([scan('').subarray(0,scan('').indexOf('5 0 obj')),Buffer.from('5 0 obj<</Type/XObject/Subtype/Image/Width 16/Height 16/ColorSpace/DeviceGray/BitsPerComponent 1/Filter/JBIG2Decode/Length '+data.length+'>>stream\n'),data,Buffer.from('\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF')]);
+};
+test('a JBIG2 scan takes part in the overlay',async()=>{
+ await open();
+ await choose(0,'a.pdf',fax('001'+'00110101'+'0000010111'+'11'.repeat(15)));await ready();
+ await choose(1,'b.pdf',fax('001'+'00110101'+'000101'+'1'+'111'.repeat(15)));await ready();
+ await page.locator('summary',{hasText:'Visual PDF review'}).click();
+ await page.click('#overlay');
+ await page.getByText('changed pixels in red.').waitFor({timeout:15000});
+ assert.equal(await page.locator('p[role=status]').innerText(),850*425+' changed pixels in red. Review scale and alignment manually.');
+ assert.deepEqual(errors,[]);await page.close();
+});
+
+test('a file is read as what it holds',async()=>{
+ await open();
+ await choose(0,'invoice',paper(1));await ready();
+ assert.deepEqual(lines(await text(0)),['First file page 1']);
+ await choose(0,'letter.zip',word(p(t('Example AG'))));await ready();
+ assert.deepEqual(lines(await text(0)),['Example AG']);
+ for(const [name,data] of [['a.xlsx',zipSync({'xl/workbook.xml':strToU8('<workbook/>')})],['a.pptx',zipSync({'ppt/presentation.xml':strToU8('<p/>')})],
+  ['a.png',Buffer.from('89504e470d0a1a0a0000000d49484452','hex')],['a.doc',Buffer.from('d0cf11e0a1b11ae100000000','hex')],['a.pdf','no PDF'],['a.docx','no Word file']]){
+  await choose(1,'b.txt','Text');await ready();
+  await choose(1,name,data);
+  await page.getByText('Choose a PDF, Word (DOCX), HTML or text file',{exact:true}).waitFor({timeout:5000});
+  assert.equal(await text(1),'',name);
+ }
+ assert.deepEqual(errors,[]);await page.close();
+});
+
+test('a PDF reader that could not be loaded is named and loaded on the next try',async()=>{
+ await open();
+ await page.context().setOffline(true);
+ await choose(0,'a.pdf',paper(1));
+ await page.getByText('The PDF reader could not be loaded. Check the connection and choose the file again.',{exact:true}).waitFor({timeout:5000});
+ await page.context().setOffline(false);
+ await choose(0,'a.pdf',paper(1));await ready();
+ assert.deepEqual(lines(await text(0)),['First file page 1']);
+ assert.deepEqual(errors,[]);await page.close();
+});
+
 test('the page fits a phone',async()=>{
  await open();
  await page.setViewportSize({width:360,height:740});

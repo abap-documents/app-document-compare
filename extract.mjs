@@ -1,3 +1,12 @@
+export const other='Choose a PDF, Word (DOCX), HTML or text file';
+// What a file holds, by its first bytes: read as text, a spreadsheet or a picture gives characters without a meaning.
+export function kind(data,name){
+ const head=String.fromCharCode(...data.subarray(0,1024));
+ if(head.includes('%PDF-'))return 'pdf';
+ if(head.startsWith('PK\x03\x04'))return 'docx';
+ if(/\.(pdf|docx)$/i.test(name)||!/^(\xff\xfe|\xfe\xff)/.test(head)&&data.includes(0))throw Error(other);
+ return /\.html?$/i.test(name)?'html':'text';
+}
 export function decode(data){
  // UTF-8 unless the bytes say otherwise. Replacing what is not UTF-8 would make Müller and Möller the same text.
  const mark=data[0]===0xff&&data[1]===0xfe?'utf-16le':data[0]===0xfe&&data[1]===0xff?'utf-16be':'';
