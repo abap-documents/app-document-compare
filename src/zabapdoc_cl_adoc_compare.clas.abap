@@ -18,6 +18,8 @@ ENDCLASS.
 
 CLASS zabapdoc_cl_adoc_compare IMPLEMENTATION.
   METHOD matches.
-    ok = xsdbool( abs( expected - actual ) <= tolerance ).
+    DATA temp1 TYPE xsdboolean.
+    temp1 = boolc( abs( expected - actual ) <= tolerance ).
+    ok = temp1.
   ENDMETHOD.
 ENDCLASS.
