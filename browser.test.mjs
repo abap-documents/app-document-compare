@@ -206,6 +206,17 @@ test('a file is read as what it holds',async()=>{
  assert.deepEqual(errors,[]);await page.close();
 });
 
+test('a PDF reader that could not be loaded is named and loaded on the next try',async()=>{
+ await open();
+ await page.context().setOffline(true);
+ await choose(0,'a.pdf',paper(1));
+ await page.getByText('The PDF reader could not be loaded. Check the connection and choose the file again.',{exact:true}).waitFor({timeout:5000});
+ await page.context().setOffline(false);
+ await choose(0,'a.pdf',paper(1));await ready();
+ assert.deepEqual(lines(await text(0)),['First file page 1']);
+ assert.deepEqual(errors,[]);await page.close();
+});
+
 test('the page fits a phone',async()=>{
  await open();
  await page.setViewportSize({width:360,height:740});

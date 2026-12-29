@@ -6,6 +6,12 @@ GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';
 // Without the decoders an image of a scan stays empty, and two different scans look the same.
 const local=path=>new URL(path,document.baseURI).href;
 const resources={wasmUrl:local('pdf/wasm/'),iccUrl:local('pdf/iccs/'),cMapUrl:local('pdf/cmaps/'),cMapPacked:true,standardFontDataUrl:local('pdf/standard_fonts/')};
+// PDF.js keeps a failed load of its worker for good: it starts only when the file is there.
+let loaded;
+const reader=async()=>{
+ loaded||=await fetch(GlobalWorkerOptions.workerSrc).then(r=>r.ok,()=>false);
+ if(!loaded)throw Error('The PDF reader could not be loaded. Check the connection and choose the file again.');
+};
 const $=s=>document.querySelector(s),status=s=>$('[role=status]').textContent=s;
 for(const label of ['Original','Revision']){
  const card=document.createElement('article');
@@ -23,6 +29,7 @@ for(const label of ['Original','Revision']){
    if(!current())return;
    const type=kind(data,f.name);
    if(type==='pdf'){
+    await reader();
     const task=getDocument({data,isEvalSupported:false,...resources});
     try{
      const pdf=await task.promise;

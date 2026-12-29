@@ -6,6 +6,7 @@
 - A text or HTML file in the Windows code page or in UTF-16 is read with its letters. Every letter outside UTF-8 became the same replacement character, so a line with "Müller" and one with "Möller" counted as equal.
 - A line added or removed in one text is listed as that. The lines were compared by their number, so one line more at the top of a document reported every line below it as changed.
 - A spreadsheet, a presentation, a picture or an old Word file (.doc) is refused with the kinds of files the page reads. Its bytes were shown as text under "Review the extracted text." A PDF or Word file without its extension is read.
+- A PDF chosen without a connection says that the PDF reader could not be loaded, and works once it is back. It showed "Setting up fake worker failed", and every further PDF failed until the page was opened again.
 - The page fits the width of a phone, and its content lies in a main area for screen readers.
 
 ## 0.2.1
